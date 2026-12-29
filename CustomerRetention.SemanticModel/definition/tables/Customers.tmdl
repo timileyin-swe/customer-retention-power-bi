@@ -1,0 +1,69 @@
+/// One row per identified customer who has bought at least once.
+table Customers
+	lineageTag: ca7e23fd-f59d-54f7-ada4-ea9f6715b61e
+
+	column 'Customer ID'
+		dataType: int64
+		formatString: 0
+		isKey
+		lineageTag: 9dee72fd-90e3-5364-8f05-3e9759bc8822
+		summarizeBy: none
+		sourceColumn: Customer ID
+
+	column 'First Purchase'
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: 69884070-e34c-5de3-893f-51f89de36dfc
+		summarizeBy: none
+		sourceColumn: First Purchase
+
+	column 'Last Purchase'
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		lineageTag: 105a8076-c0cd-5a0f-81e5-290d0539a771
+		summarizeBy: none
+		sourceColumn: Last Purchase
+
+	column 'Order Count'
+		dataType: int64
+		formatString: #,0
+		lineageTag: 59c3528f-ba70-54a8-aa0a-c735a5f86d1d
+		summarizeBy: none
+		sourceColumn: Order Count
+
+	column 'First Purchase Month'
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: 9c81fcff-ab77-5a5c-bcb3-f5abada3f4f5
+		summarizeBy: none
+		sourceColumn: First Purchase Month
+
+	column 'Days Since Last Purchase'
+		dataType: int64
+		formatString: #,0
+		lineageTag: f3151c42-a740-530f-9d4b-6bc873bd4e59
+		summarizeBy: none
+		sourceColumn: Days Since Last Purchase
+
+	column Status
+		dataType: string
+		lineageTag: ec8c36c5-73b8-5096-b48d-7a588e0c2822
+		summarizeBy: none
+		sourceColumn: Status
+
+	column 'Value Tier'
+		dataType: string
+		lineageTag: 2ef759b2-79e3-56a7-9d91-593f63171ad4
+		summarizeBy: none
+		sourceColumn: Value Tier
+
+	partition Customers = m
+		mode: import
+		source =
+				let
+					Source = Parquet.Document(File.Contents(DataFolder & "customers.parquet")),
+					Renamed = Table.RenameColumns(Source, {{"customer_id", "Customer ID"}, {"first_purchase", "First Purchase"}, {"last_purchase", "Last Purchase"}, {"orders", "Order Count"}, {"cohort_month", "First Purchase Month"}, {"days_since_last", "Days Since Last Purchase"}, {"status", "Status"}, {"value_tier", "Value Tier"}}),
+					Kept = Table.SelectColumns(Renamed, {"Customer ID", "First Purchase", "Last Purchase", "Order Count", "First Purchase Month", "Days Since Last Purchase", "Status", "Value Tier"}),
+					Typed = Table.TransformColumnTypes(Kept, {{"Customer ID", Int64.Type}, {"First Purchase", type date}, {"Last Purchase", type date}, {"Order Count", Int64.Type}, {"First Purchase Month", type date}, {"Days Since Last Purchase", Int64.Type}, {"Status", type text}, {"Value Tier", type text}})
+				in
+					Typed

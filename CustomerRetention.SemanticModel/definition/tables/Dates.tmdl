@@ -1,0 +1,67 @@
+/// Calendar table covering every day from 2009 to 2011.
+table Dates
+	lineageTag: c7f5a3c5-249a-5d05-8a53-8d87d23ce21c
+	dataCategory: Time
+
+	column Date
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		isKey
+		lineageTag: 6eddd30f-2c42-56e7-aeaf-75bbe779da9b
+		summarizeBy: none
+		sourceColumn: Date
+
+	column Year
+		dataType: int64
+		formatString: 0
+		lineageTag: dae9d113-ba9e-5282-a12e-172e593e3b5b
+		summarizeBy: none
+		sourceColumn: Year
+
+	column 'Month Number'
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 5ad801a0-8c75-5d23-8119-13aef6eabb27
+		summarizeBy: none
+		sourceColumn: Month Number
+
+	column 'Month Name'
+		dataType: string
+		sortByColumn: 'Month Number'
+		lineageTag: 9d612bbf-fb58-5865-9b0a-5fea7f1499bc
+		summarizeBy: none
+		sourceColumn: Month Name
+
+	column Month
+		dataType: dateTime
+		formatString: mmm yyyy
+		lineageTag: 03c0473a-5622-573e-8031-2c6f9549e38a
+		summarizeBy: none
+		sourceColumn: Month
+
+	column 'Weekday Number'
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 1cbb2837-cf86-5a28-b55c-19a09432aed5
+		summarizeBy: none
+		sourceColumn: Weekday Number
+
+	column Weekday
+		dataType: string
+		sortByColumn: 'Weekday Number'
+		lineageTag: 9cfd4589-7f9c-5f9c-84b0-6a74bfc8881f
+		summarizeBy: none
+		sourceColumn: Weekday
+
+	partition Dates = m
+		mode: import
+		source =
+				let
+					Source = Parquet.Document(File.Contents(DataFolder & "dates.parquet")),
+					Renamed = Table.RenameColumns(Source, {{"date", "Date"}, {"year", "Year"}, {"month_number", "Month Number"}, {"month_name", "Month Name"}, {"month_start", "Month"}, {"weekday_number", "Weekday Number"}, {"weekday", "Weekday"}}),
+					Kept = Table.SelectColumns(Renamed, {"Date", "Year", "Month Number", "Month Name", "Month", "Weekday Number", "Weekday"}),
+					Typed = Table.TransformColumnTypes(Kept, {{"Date", type date}, {"Year", Int64.Type}, {"Month Number", Int64.Type}, {"Month Name", type text}, {"Month", type date}, {"Weekday Number", Int64.Type}, {"Weekday", type text}})
+				in
+					Typed

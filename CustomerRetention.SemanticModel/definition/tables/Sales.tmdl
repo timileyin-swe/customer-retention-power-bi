@@ -1,0 +1,79 @@
+/// One row per product line on an invoice. Cancellations are negative.
+table Sales
+	lineageTag: 2915bf27-82bb-5b39-9fab-c527873eacfb
+
+	column Invoice
+		dataType: string
+		lineageTag: 07df436b-e1c4-5723-a146-bb7fa1ed657c
+		summarizeBy: none
+		sourceColumn: Invoice
+
+	column Date
+		dataType: dateTime
+		formatString: dd mmm yyyy
+		isHidden
+		lineageTag: 912228ea-d74a-57fc-b6e3-b7d892958634
+		summarizeBy: none
+		sourceColumn: Date
+
+	column 'Stock Code'
+		dataType: string
+		isHidden
+		lineageTag: aeab57e6-7a88-5095-9bd8-61c9cc6f2d18
+		summarizeBy: none
+		sourceColumn: Stock Code
+
+	column 'Customer ID'
+		dataType: int64
+		formatString: 0
+		isHidden
+		lineageTag: 7e845092-9369-54a6-87a2-564429acc60a
+		summarizeBy: none
+		sourceColumn: Customer ID
+
+	column Country
+		dataType: string
+		dataCategory: Country
+		lineageTag: 3c252074-4a5f-54eb-a210-89432f0c0756
+		summarizeBy: none
+		sourceColumn: Country
+
+	column 'Line Type'
+		dataType: string
+		lineageTag: 0843783e-5291-5dd9-9dca-ad5b1bda318f
+		summarizeBy: none
+		sourceColumn: Line Type
+
+	column Quantity
+		dataType: int64
+		formatString: #,0
+		isHidden
+		lineageTag: 53c39183-66a6-57cb-84a0-3301ce46a951
+		summarizeBy: none
+		sourceColumn: Quantity
+
+	column Amount
+		dataType: decimal
+		formatString: "£"#,0.00
+		isHidden
+		lineageTag: a4d87136-117d-5bda-8480-a2611bd02271
+		summarizeBy: none
+		sourceColumn: Amount
+
+	column 'Months Since First Purchase'
+		dataType: int64
+		formatString: 0
+		lineageTag: 5985cb2b-eb08-581b-a0ba-6252a71ee2fa
+		summarizeBy: none
+		sourceColumn: Months Since First Purchase
+
+	partition Sales = m
+		mode: import
+		source =
+				let
+					Source = Parquet.Document(File.Contents(DataFolder & "sales.parquet")),
+					Renamed = Table.RenameColumns(Source, {{"invoice", "Invoice"}, {"date", "Date"}, {"stock_code", "Stock Code"}, {"customer_id", "Customer ID"}, {"country", "Country"}, {"line_type", "Line Type"}, {"quantity", "Quantity"}, {"amount", "Amount"}, {"months_since_first", "Months Since First Purchase"}}),
+					Kept = Table.SelectColumns(Renamed, {"Invoice", "Date", "Stock Code", "Customer ID", "Country", "Line Type", "Quantity", "Amount", "Months Since First Purchase"}),
+					Typed = Table.TransformColumnTypes(Kept, {{"Invoice", type text}, {"Date", type date}, {"Stock Code", type text}, {"Customer ID", Int64.Type}, {"Country", type text}, {"Line Type", type text}, {"Quantity", Int64.Type}, {"Amount", Currency.Type}, {"Months Since First Purchase", Int64.Type}})
+				in
+					Typed

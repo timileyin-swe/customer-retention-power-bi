@@ -1,0 +1,8 @@
+# Power BI's local settings and data cache
+**/.pbi/localSettings.json
+**/.pbi/cache.abf
+
+__pycache__/
+.pytest_cache/
+.venv/
+*.zip

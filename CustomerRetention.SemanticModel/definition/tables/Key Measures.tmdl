@@ -1,0 +1,159 @@
+/// Every calculation used in the report.
+table 'Key Measures'
+	lineageTag: b435564e-8bcc-5992-adbd-47bb274da438
+
+	/// Sales minus cancellations.
+	measure 'Net Revenue' = SUM ( Sales[Amount] )
+		formatString: "£"#,0
+		displayFolder: Revenue
+		lineageTag: 06cc2e0f-bf4b-5664-8d3f-67cef18b922b
+
+	/// Sales before cancellations.
+	measure 'Gross Sales' = CALCULATE ( SUM ( Sales[Amount] ), KEEPFILTERS ( Sales[Line Type] = "Sale" ) )
+		formatString: "£"#,0
+		displayFolder: Revenue
+		lineageTag: b66cdde0-70df-5569-a148-2823f5ddb6b4
+
+	/// Value of cancelled lines, shown as a positive number.
+	measure 'Cancelled Value' = - CALCULATE ( SUM ( Sales[Amount] ), KEEPFILTERS ( Sales[Line Type] = "Cancellation" ) )
+		formatString: "£"#,0
+		displayFolder: Revenue
+		lineageTag: 0296a51e-9906-5730-9565-cbf5e9f76640
+
+	/// Cancelled value as a share of gross sales.
+	measure 'Cancellation Rate' = DIVIDE ( [Cancelled Value], [Gross Sales] )
+		formatString: 0.0%
+		displayFolder: Revenue
+		lineageTag: a71f715f-9dd2-5fda-9f4d-be91f82770e5
+
+	/// Number of sales invoices, not counting cancellations.
+	measure Orders = CALCULATE ( DISTINCTCOUNT ( Sales[Invoice] ), KEEPFILTERS ( Sales[Line Type] = "Sale" ) )
+		formatString: #,0
+		displayFolder: Revenue
+		lineageTag: 2879fda4-e607-53a1-9cd0-aa798506f559
+
+	/// Gross sales per order.
+	measure 'Average Order Value' = DIVIDE ( [Gross Sales], [Orders] )
+		formatString: "£"#,0
+		displayFolder: Revenue
+		lineageTag: 32c26dc7-9daa-5dd8-b4c6-eadcc4a44572
+
+	/// Last date in the data, whatever is filtered.
+	measure 'Last Sale Date' = CALCULATE ( MAX ( Sales[Date] ), REMOVEFILTERS () )
+		formatString: dd mmm yyyy
+		displayFolder: Dates
+		lineageTag: c5628a98-f121-53b7-8098-893b12f87ddd
+
+	/// End of the last complete month. The data stops on 9 December 2011, so December is not complete.
+	measure 'Last Full Month End' =
+			VAR LastSale = [Last Sale Date]
+			RETURN
+				IF ( LastSale = EOMONTH ( LastSale, 0 ), LastSale, EOMONTH ( LastSale, -1 ) )
+		formatString: dd mmm yyyy
+		displayFolder: Dates
+		lineageTag: 31f10f86-9a67-52bc-85e3-dec9748f7551
+
+	/// Same dates one year earlier. Stops at the last date in the data so a part year is compared with the same part of the previous year, and is blank when the earlier period is not fully covered.
+	measure 'Net Revenue Last Year' =
+			VAR LastSale = [Last Sale Date]
+			VAR FirstSale = CALCULATE ( MIN ( Sales[Date] ), REMOVEFILTERS () )
+			VAR DaysWithData = CALCULATETABLE ( VALUES ( Dates[Date] ), KEEPFILTERS ( Dates[Date] <= LastSale ) )
+			RETURN
+				IF (
+					EDATE ( MIN ( Dates[Date] ), -12 ) >= FirstSale,
+					CALCULATE ( [Net Revenue], SAMEPERIODLASTYEAR ( DaysWithData ) )
+				)
+		formatString: "£"#,0
+		displayFolder: Revenue
+		lineageTag: 0c7850af-506e-5912-818f-b72e9f708ad0
+
+	/// Change against the same dates one year earlier.
+	measure 'Revenue Growth' =
+			VAR LastYear = [Net Revenue Last Year]
+			RETURN
+				IF ( NOT ISBLANK ( LastYear ), DIVIDE ( [Net Revenue] - LastYear, LastYear ) )
+		formatString: +0.0%;-0.0%;0.0%
+		displayFolder: Revenue
+		lineageTag: bb9fbdc7-5de2-591c-a6fa-e51a4a233274
+
+	/// Identified customers with at least one sale in the selected period.
+	measure 'Buying Customers' = CALCULATE ( DISTINCTCOUNTNOBLANK ( Sales[Customer ID] ), KEEPFILTERS ( Sales[Line Type] = "Sale" ) )
+		formatString: #,0
+		displayFolder: Customers
+		lineageTag: 7fe28b79-726e-50b3-ba59-a93cac2e9aed
+
+	/// Customers in the customer table.
+	measure 'Customer Count' = COUNTROWS ( Customers )
+		formatString: #,0
+		displayFolder: Customers
+		lineageTag: 2dd5b856-b95c-5e55-9cd8-d8dba5ff8817
+
+	/// Share of customers with more than one order.
+	measure 'Repeat Purchase Rate' = DIVIDE ( CALCULATE ( [Customer Count], KEEPFILTERS ( Customers[Order Count] > 1 ) ), [Customer Count] )
+		formatString: 0.0%
+		displayFolder: Customers
+		lineageTag: d47ef80a-22ce-55c3-846f-23db385b824e
+
+	/// Customers who last bought 91 to 180 days before the data ends.
+	measure 'Slipping Away Customers' = CALCULATE ( [Customer Count], KEEPFILTERS ( Customers[Status] = "Slipping away" ) )
+		formatString: #,0
+		displayFolder: Customers
+		lineageTag: 6972c2c0-8435-5539-851e-88f67d79891e
+
+	/// Net revenue in the 12 months up to the last date in the data.
+	measure 'Revenue Last 12 Months' =
+			VAR LastSale = [Last Sale Date]
+			RETURN
+				CALCULATE ( [Net Revenue], KEEPFILTERS ( Dates[Date] > EDATE ( LastSale, -12 ) ) )
+		formatString: "£"#,0
+		displayFolder: Customers
+		lineageTag: 70e4128f-b5e5-5f47-9cbd-e1b462d0c1a4
+
+	/// What customers who are now slipping away spent in the last 12 months.
+	measure 'Revenue At Risk' = CALCULATE ( [Revenue Last 12 Months], KEEPFILTERS ( Customers[Status] = "Slipping away" ) )
+		formatString: "£"#,0
+		displayFolder: Customers
+		lineageTag: f86bd81b-3e35-5f78-9532-39e58f65b5d0
+
+	/// Net revenue from sales that have a customer ID.
+	measure 'Identified Revenue' = CALCULATE ( [Net Revenue], KEEPFILTERS ( NOT ISBLANK ( Sales[Customer ID] ) ) )
+		formatString: "£"#,0
+		displayFolder: Customers
+		lineageTag: c5cf7f11-d4cd-5b25-90e4-1b2d6d3aa99a
+
+	/// Share of identified revenue from the top fifth of customers.
+	measure 'High Value Share' = DIVIDE ( CALCULATE ( [Net Revenue], KEEPFILTERS ( Customers[Value Tier] = "High value" ) ), [Identified Revenue] )
+		formatString: 0.0%
+		displayFolder: Customers
+		lineageTag: 116e3d31-9e68-5ba4-b4bd-8c93e3677123
+
+	/// Share of customers who bought again a given number of months after their first purchase. Only counts groups that have had time to reach that month, and ignores the incomplete final month.
+	measure 'Retention Rate' =
+			VAR MonthsLater = SELECTEDVALUE ( Sales[Months Since First Purchase] )
+			VAR LastFullMonth = [Last Full Month End]
+			VAR EligibleCustomers =
+				CALCULATE (
+					[Customer Count],
+					FILTER (
+						VALUES ( Customers[First Purchase Month] ),
+						EOMONTH ( Customers[First Purchase Month], MonthsLater ) <= LastFullMonth
+					)
+				)
+			VAR ReturningCustomers =
+				CALCULATE ( [Buying Customers], KEEPFILTERS ( Dates[Date] <= LastFullMonth ) )
+			RETURN
+				IF ( NOT ISBLANK ( MonthsLater ), DIVIDE ( ReturningCustomers, EligibleCustomers ) )
+		formatString: 0%
+		displayFolder: Retention
+		lineageTag: 27b9de4d-efbb-5c2e-8ded-d4a6f8b2d55a
+
+	column Placeholder
+		dataType: string
+		isHidden
+		lineageTag: 8b56a1c1-cdc6-59b6-99e9-fb328f3fbd58
+		summarizeBy: none
+		sourceColumn: Placeholder
+
+	partition 'Key Measures' = m
+		mode: import
+		source = #table(type table [Placeholder = text], {})

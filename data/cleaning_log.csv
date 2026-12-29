@@ -1,0 +1,8 @@
+rule,rows,value_gbp
+Rows in the source workbook,1067371,19287250.56
+Repeated in both yearly sheets,-22523,-377488.45
+Exact duplicate lines,-11812,-54228.42
+Bad debt adjustments,-6,147614.08
+Zero price (stock corrections and giveaways),-6014,-0.0
+"Not products (postage, fees, vouchers, manual entries, tests)",-5744,-75748.71
+Rows in the report,1021272,18927399.07

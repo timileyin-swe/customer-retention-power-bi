@@ -1,0 +1,27 @@
+/// One row per product, named by its most common description.
+table Products
+	lineageTag: d8b2f087-e18a-54e4-a418-2b42647182fd
+
+	column 'Stock Code'
+		dataType: string
+		isKey
+		lineageTag: 9b803a57-8ec9-5c33-8d57-843b80e9f871
+		summarizeBy: none
+		sourceColumn: Stock Code
+
+	column Product
+		dataType: string
+		lineageTag: fbbbe145-6a16-5206-9992-fa1f7b1826dc
+		summarizeBy: none
+		sourceColumn: Product
+
+	partition Products = m
+		mode: import
+		source =
+				let
+					Source = Parquet.Document(File.Contents(DataFolder & "products.parquet")),
+					Renamed = Table.RenameColumns(Source, {{"stock_code", "Stock Code"}, {"product", "Product"}}),
+					Kept = Table.SelectColumns(Renamed, {"Stock Code", "Product"}),
+					Typed = Table.TransformColumnTypes(Kept, {{"Stock Code", type text}, {"Product", type text}})
+				in
+					Typed

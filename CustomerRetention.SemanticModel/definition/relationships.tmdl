@@ -1,0 +1,11 @@
+relationship f376ed4a-2027-5f73-8896-b9ecc5526b95
+	fromColumn: Sales.Date
+	toColumn: Dates.Date
+
+relationship 98edea04-9158-5f2b-9254-9be02c7def57
+	fromColumn: Sales.'Customer ID'
+	toColumn: Customers.'Customer ID'
+
+relationship 3c0277dd-d193-57c1-b1fb-ac98106bb247
+	fromColumn: Sales.'Stock Code'
+	toColumn: Products.'Stock Code'

@@ -1,0 +1,28 @@
+{
+  "name": "Retail",
+  "dataColors": [
+    "#0F6E6E",
+    "#C8561B",
+    "#A9CFCB",
+    "#7A8B99",
+    "#D9A441",
+    "#3C5A78"
+  ],
+  "foreground": "#1F2A33",
+  "background": "#FFFFFF",
+  "tableAccent": "#0F6E6E",
+  "textClasses": {
+    "label": {
+      "fontFace": "Segoe UI",
+      "color": "#1F2A33"
+    },
+    "title": {
+      "fontFace": "Segoe UI Semibold",
+      "color": "#1F2A33"
+    },
+    "callout": {
+      "fontFace": "Segoe UI Semibold",
+      "color": "#0F6E6E"
+    }
+  }
+}
